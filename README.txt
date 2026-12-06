@@ -29,6 +29,9 @@ something new; then "put the tracker on a separate page on its own")
     days a week; local routes), what you need (Moffett or forklift experience preferred; no experience? we train you on the Moffett), what you need, what
     happens next, and the application (name, phone, city or ZIP, years with a Class A, equipment). Weekly pay and
     up to 6 days a week come from the flyer.
+  forms/background-check-authorization.pdf (2026-12-06, the owner's yes): RAS's background check authorization,
+    blank except the carrier (SolidWave Concrete Solutions LLC), the RAS location and Driver. SolidWave Tracker's
+    documents request links to it (Recruitment › Change the list or message › Link to the background check form).
   Both forms check every box and say what's wrong under it. There's no server behind the site, so sending one
   opens the visitor's own email with everything filled in, addressed to info@; if nothing opens, they can copy
   it. (Applications going straight into SolidWave Tracker is waiting on the owner.)
