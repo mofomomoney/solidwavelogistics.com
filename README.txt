@@ -43,8 +43,8 @@ brief: say what we do, with substance, before the software)
     Not linked from the site, kept out of search (robots.txt and the page's own noindex).
     (2026-12-07, the owner: "Give a 10 second timer when the driver finishes his forms and reroute to the driver page of our
     website. Make sure that timer is animated and visible") After a SolidWave applicant sends everything, the thank-you shows a
-    ring that runs down for 10 seconds with the seconds in the middle, then opens drive.html; Go now goes at once, Stay here
-    stops it. Other companies' applicants don't get it. It lives in the app's app/form.html like the rest of the page.
+    ring that runs down for 10 seconds with the seconds in the middle, then always opens drive.html (no words or buttons
+    under it: "I dont need any of this shit down here just send them no matter what"). Other companies' applicants don't get it. It lives in the app's app/form.html like the rest of the page.
   checkin.html (2026-12-06, the owner: "I want to text them a link where they can fill that out quickly during their shift"): each
     driver's own morning check-in (solidwavelogistics.com/checkin?t=...): their truck, its mileage with a photo of the dashboard, their
     routes and stops, and whether they need diesel, sent straight into SolidWave Tracker. Made from the app's app/checkin.html by the same
