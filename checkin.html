@@ -211,13 +211,23 @@ const RD=(()=>{
 /* (1.56, the owner: "Especially with the driver check in to pull in the fuel receipt and the mileage") the mileage read from the dashboard
    photo (the number that fits the truck's last reading), the total and gallons from a receipt: put in the boxes when they're empty (or
    still what was read before), and the driver checks them before sending */
-let RSEQ=0;
+let RSEQ=0, TRIES={};
 async function fillFrom(mode, b64){
   const seq=++RSEQ, tx=$("#phTx"); if(tx) tx.textContent="Photo added · reading it…";
   const j=await readPhoto(mode==="fuel" ? "rcpt" : "odo", b64); if(seq!==RSEQ || MODE!==mode) return;
   const said=[], put=(id, v, what)=>{ const x=$("#"+id); if(!x || v==null || v==="") return; if(x.value && x.dataset.read!==x.value) return; x.value=v; x.dataset.read=x.value; bad(id, ""); said.push(what); };
-  if(j && mode!=="fuel"){ const l=lastOf(), v=RD.odo(j.text, j.words, l ? +l[0] : 0); if(v){ put("odo", (+v).toLocaleString("en-US"), "the mileage"); ASKED=""; const w=$("#w-odo"); if(w) w.hidden=true; } }
-  if(j && mode==="fuel"){ const r=RD.rcpt(j.text); if(r.total!=null) put("amt", r.total.toFixed(2), "the total"); if(r.gal!=null) put("gal", String(r.gal), "the gallons"); }
+  let none=false;
+  if(j && mode!=="fuel"){ const l=lastOf(), v=RD.odo(j.text, j.words, l ? +l[0] : 0); if(v){ put("odo", (+v).toLocaleString("en-US"), "the mileage"); ASKED=""; const w=$("#w-odo"); if(w) w.hidden=true; } else if(!RD.odo(j.text, j.words, 0)) none=true; }
+  if(j && mode==="fuel"){ const r=RD.rcpt(j.text); if(r.total==null) none=true; else { put("amt", r.total.toFixed(2), "the total"); if(r.gal!=null) put("gal", String(r.gal), "the gallons"); } }
+  /* (1.56, the owner: "on failure notify that the image cannot be read and the user needs to reupload the photo in question") a photo with
+     no miles (or no total) to read is taken off to take again; the second time it stays and they type the number */
+  if(none){
+    const what=mode==="fuel" ? "the total" : "the miles";
+    TRIES[mode]=(TRIES[mode]||0)+1;
+    if(TRIES[mode]<2){ PHOTO=null; const t=$("#thumb"); if(t){ t.hidden=true; t.removeAttribute("src"); } $("#addTx").textContent="Take photo"; $("#f-photo").classList.add("bad");
+      if(tx) tx.textContent="This photo can’t be read. Take it again so "+what+(mode==="fuel" ? " is" : " are")+" clear and in focus."; return; }
+    if(tx) tx.textContent="This photo still can’t be read. Type "+what+" and send it as it is."; return;
+  }
   if(tx) tx.textContent=said.length ? "Photo added. "+said.join(" and ").replace(/^t/, "T")+(said.length>1 ? " are" : " is")+" filled in from it: check "+(said.length>1 ? "them" : "it")+" before you send." : "Photo added";
 }
 const pad2=n=>String(n).padStart(2, "0"), now=new Date(), DAY=now.getFullYear()+"-"+pad2(now.getMonth()+1)+"-"+pad2(now.getDate());

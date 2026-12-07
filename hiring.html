@@ -76,6 +76,14 @@ input:focus,select:focus,button:focus-visible,a:focus-visible,canvas:focus-visib
 .doc.bad .add{border-color:var(--danger)}
 .cnt{margin:16px 0 0;font-size:15px;font-weight:600;color:var(--muted);text-align:center}
 .cnt.ok{color:var(--green)}
+/* (1.56) the window to check what was read from a card */
+.cf-scrim{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,19,52,.5)}
+.cf-scrim[hidden]{display:none}
+.cf{width:100%;max-width:560px;max-height:calc(100dvh - 20px - env(safe-area-inset-top));overflow:auto;padding:20px 18px calc(18px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:#fff;box-shadow:0 -12px 34px rgba(0,19,52,.28)}
+.cf h2{margin:0 0 4px;font-size:21px} .cf h2:focus{outline:none}
+.cf .send{margin-top:6px} .cf-again{display:block;width:100%;min-height:48px;margin-top:4px}
+body.cf-on{overflow:hidden}
+@media (min-width:700px){ .cf-scrim{align-items:center} .cf{border-radius:16px} }
 .sheet.fin{display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;box-shadow:none;padding:20px 0 32px}
 .fin-box{width:100%;max-width:540px;margin:0 auto;padding:26px 24px;border-radius:16px;font-size:19px;line-height:1.55;text-align:center}
 .fin-box p{margin:0}
@@ -216,27 +224,56 @@ const RD=(()=>{
   }
   return {odo:odo, rcpt:rcpt, cdl:cdl, med:med};
 })();
-/* (1.56, the owner: "reads images such as the ... CDL and puts it into text and fills the fields"; "only cdl") the CDL's front fills in the
-   license number, the state that issued it and the date of birth when those boxes are empty (or still what was read before); they check
-   them. Its expiry and class go with what's sent, for their driver page (the name stays theirs to type: it's part of checking who they are) */
-let CDLX={}, CSEQ=0, MEDX={}, MSEQ=0;
-/* (1.56, the owner: "add the medical card") the DOT medical card's photo gives its expiration date, which goes with what's sent */
-async function medFill(b64, id){
-  const seq=++MSEQ, s=$("#s-"+id); if(s) s.textContent="Photo added · reading it…";
-  const j=await readPhoto("med", b64); if(seq!==MSEQ) return;
-  const r=j ? RD.med(j.text) : null; MEDX=r && r.exp ? {medExp:r.exp} : {};
-  if(s) s.textContent=MEDX.medExp ? "Photo added. It expires "+new Date(MEDX.medExp+"T12:00:00").toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric"})+" (read from it)." : "Photo added";
+/* (1.56) the cards read from their photos (the owner: "reads images such as the ... CDL and puts it into text and fills the fields";
+   "add the medical card"; then "we need to start with it asking for the CDL first ... Also need a verification popup after its read the data
+   off the image so the applicant can confirm the #s are correct"; "on failure notify that the image cannot be read and the user needs to
+   reupload the photo in question"). The CDL and the medical card come first on the form. Each is read as it's added, then a window shows
+   what was read for them to check and fix: the CDL's number, the state that issued it, the date of birth, when it expires and its class;
+   the medical card's expiry. What they confirm fills the form (never the name: typing it is part of checking who they are) and goes with
+   it. A photo that can't be read is taken off for them to take again; the second time it stays and they type the details. When the
+   reader can't be reached at all (no signal), nothing is asked */
+let CDLX={}, MEDX={}, RSEQ={}, TRIES={};
+const cardKind=k=>/\bcdl\b/.test(String(k||"")) ? "cdl" : /medical/.test(String(k||"")) ? "med" : "";
+function cardReset(id, inp, msg){
+  delete PH[id]; const t=$("#t-"+id), b=$("#b-"+id), s=$("#s-"+id), li=inp && inp.closest(".doc");
+  if(t){ t.hidden=true; t.removeAttribute("src"); } if(b) b.textContent="Add photo"; if(s) s.textContent=msg; if(li) li.classList.add("bad"); cnt();
 }
-async function cdlFill(b64, id){
-  const seq=++CSEQ, s=$("#s-"+id); if(s) s.textContent="Photo added · reading your license…";
-  const j=await readPhoto("cdl", b64); if(seq!==CSEQ) return;
-  const r=j ? RD.cdl(j.text) : null, said=[];
-  if(r){
-    const put=(fid, v, what)=>{ const x=$("#"+fid); if(!x || !v) return; if(x.value && x.dataset.read!==x.value) return; x.value=v; if(x.value!==v) return; x.dataset.read=x.value; bad(fid, ""); said.push(what); };
-    put("dl", r.num, "license number"); put("dlState", r.st, "state"); put("dob", r.dob, "date of birth");
-    CDLX={cdlExp:r.exp||"", cdlCls:r.cls||""};
+async function cardRead(inp, id){
+  const kind=cardKind(inp.dataset.k), s=$("#s-"+id), seq=RSEQ[id]=(RSEQ[id]||0)+1;
+  if(s) s.textContent="Photo added · reading it…";
+  const j=await readPhoto(kind, PH[id].b64); if(RSEQ[id]!==seq || !PH[id]) return;
+  if(!j){ if(s) s.textContent="Photo added"; return; }
+  const r=kind==="cdl" ? RD.cdl(j.text) : RD.med(j.text), got=kind==="cdl" ? !!(r.num || r.dob || r.exp) : !!r.exp;
+  if(!got){
+    TRIES[id]=(TRIES[id]||0)+1;
+    if(TRIES[id]<2){ cardReset(id, inp, "This photo can’t be read. Take it again: the whole card, flat, in good light, without glare."); return; }
+    if(s) s.textContent="This photo still can’t be read. It will be sent as it is"+(kind==="cdl" && LK.form ? ": type your license details in below." : ".");
+    return;
   }
-  if(s) s.textContent=said.length ? "Photo added. Your "+(said.length>1 ? said.slice(0, -1).join(", ")+" and "+said[said.length-1] : said[0])+" "+(said.length>1 ? "are" : "is")+" filled in above from it: check "+(said.length>1 ? "them" : "it")+"." : "Photo added";
+  cardCheck(kind, r, inp, id);
+}
+/* the window to check what was read: they fix anything that's wrong, then These are right (or take the photo again) */
+function cardCheck(kind, r, inp, id){
+  const cdl=kind==="cdl", bg=!!LK.form, w=$("#cf"), fld=(label, html)=>'<label class="f"><span>'+esc(label)+'</span>'+html+'</label>';
+  w.querySelector(".cf").innerHTML='<h2 id="cfT" tabindex="-1">'+(cdl ? "Check your CDL" : "Check your medical card")+'</h2><p class="note">'+(cdl ? "We read these from your photo. Fix anything that’s wrong." : "We read this from your photo. Fix it if it’s wrong.")+'</p>'
+    +(cdl && bg ? fld("License number", '<input type="text" id="cfNum" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(r.num||"")+'">')
+      +'<div class="two">'+fld("State that issued it", stateSel("cfSt"))+fld("Date of birth", '<input type="date" id="cfDob" value="'+esc(r.dob||"")+'">')+'</div>' : '')
+    +'<div class="two">'+fld("Expires", '<input type="date" id="cfExp" value="'+esc(r.exp||"")+'">')
+    +(cdl ? fld("Class", '<select id="cfCls"><option value="">Pick</option><option>A</option><option>B</option><option>C</option></select>') : '')+'</div>'
+    +'<button type="button" class="send" id="cfOk">'+(cdl ? "These are right" : "This is right")+'</button><button type="button" class="lnk cf-again" id="cfAgain">Take the photo again</button>';
+  const st=$("#cfSt"); if(st) st.value=r.st||""; const cl=$("#cfCls"); if(cl) cl.value=r.cls||"";
+  w.hidden=false; document.body.classList.add("cf-on"); setTimeout(()=>{ const t=$("#cfT"); if(t) t.focus(); }, 30);
+  const shut=()=>{ w.hidden=true; document.body.classList.remove("cf-on"); };
+  $("#cfOk").addEventListener("click", ()=>{
+    const v=x=>{ const e=$("#"+x); return e ? e.value.trim() : ""; }, s=$("#s-"+id);
+    if(cdl){
+      if(bg){ const put=(fid, val)=>{ const e=$("#"+fid); if(e && val){ e.value=val; bad(fid, ""); } }; put("dl", v("cfNum").toUpperCase()); put("dlState", v("cfSt")); put("dob", v("cfDob")); }
+      CDLX={cdlExp:v("cfExp"), cdlCls:v("cfCls")};
+    } else MEDX={medExp:v("cfExp")};
+    if(s) s.textContent="Photo added · "+(cdl ? "details checked" : "expiry checked")+" ✓";
+    shut(); inp.focus();
+  });
+  $("#cfAgain").addEventListener("click", ()=>{ shut(); if(cdl) CDLX={}; else MEDX={}; cardReset(id, inp, "Take the photo again."); inp.click(); });
 }
 const SIG={w:0, h:0, s:[]}, PH={};   /* the signature's strokes; the photos picked, by document */
 function keyOf(n){ return String(n||"").trim().toLowerCase().replace(/\s+/g, " "); }
@@ -264,7 +301,16 @@ function show(){
   if(LK.brand==="solidwave") $("#logo").hidden=false; else $("#co").textContent=LK.company||"";
   $("#h1").textContent="Glad you’re here"+(LK.first ? ", "+LK.first : "");
   $("#hi").textContent="It takes about 5 minutes. What you send goes straight to "+co+" over a secure connection.";
+  /* (1.52.1) a document "front and back" asks for both sides, but not SolidWave's CDL (the owner: "we don't need the back") */
+  const sides=n=>/front and back/i.test(n) && LK.brand!=="solidwave", short=n=>n.replace(/,?\s*front and back/i, "");
+  const slots=list=>list.flatMap(n=>sides(n) ? [[n, 0, short(n)+": front"], [n, 1, short(n)+": back"]] : [[n, 0, short(n)]]).map(([n, i, label])=>{ const id="p-"+slug(n)+"-"+i;
+    return '<li class="doc"><img class="thumb" id="t-'+id+'" alt="" hidden><span class="nm">'+esc(label)+'<small id="s-'+id+'">No photo yet</small></span>'
+      +'<label class="add"><span id="b-'+id+'">Add photo</span><input type="file" accept="image/*" data-k="'+esc(keyOf(n))+'" data-i="'+i+'" data-n="'+esc(label)+'" data-id="'+id+'" aria-label="'+esc("Add a photo: "+label)+'"></label></li>'; }).join("");
+  /* (1.56, the owner: "we need to start with it asking for the CDL first") the cards whose photos fill in the form come first */
+  const isCard=n=>/\bcdl\b|medical/i.test(n), cards=items.filter(isCard), rest=items.filter(n=>!isCard(n)), reads=bg && cards.some(n=>/\bcdl\b/i.test(n));
   let h='<form id="F" novalidate>';
+  if(cards.length) h+='<section><h2>Start with your '+(cards.length>1 ? "cards" : "card")+'</h2><p class="note">Take a clear photo of each: the whole card, flat, in good light. '
+    +(reads ? "We read your license details and fill them in below, and you check them." : "We read the dates from them, and you check them.")+' (Google reads the photos; they aren’t kept.)</p><ul class="docs">'+slots(cards)+'</ul></section>';
   if(bg) h+='<section><h2>About you</h2><p class="note">As on your driver’s license.</p>'
     +'<fieldset class="chips"><legend>I’m applying as</legend>'+["Driver", "Helper", "Owner"].map((r, i)=>'<label class="chip"><input type="radio" name="role" value="'+r.toLowerCase()+'"'+(i===0 ? ' checked' : '')+'><span>'+r+'</span></label>').join("")+'</fieldset>'
     +field("name", "Full name", inp("name", "text", 'autocomplete="name" autocapitalize="words"'), true)
@@ -279,14 +325,10 @@ function show(){
     +'<label class="agree" id="f-agree"><input type="checkbox" id="agree" aria-describedby="e-agree"><span>I’ve read the authorization, and I agree to it.</span></label><span class="err" id="e-agree" hidden></span>'
     +'<div class="pad" id="pad"><canvas id="sig" aria-label="Sign here with your finger" role="img"></canvas><div class="hint"><span>Sign above the line with your finger</span></div></div>'
     +'<div class="padb"><span id="today"></span><button type="button" class="lnk" id="clear">Clear the signature</button></div><span class="err" id="e-sig" hidden></span></section>';
-  /* (1.52.1) a document "front and back" asks for both sides, but not SolidWave's CDL (the owner: "we don't need the back") */
-  const sides=n=>/front and back/i.test(n) && LK.brand!=="solidwave", short=n=>n.replace(/,?\s*front and back/i, "");
-  if(items.length) h+='<section><h2>Your documents</h2><p class="note">Take a clear photo of each one, or pick one you have. All of them are needed before you can send.'+(bg && items.some(n=>/\bcdl\b/i.test(n)) ? ' Your CDL photo fills in your license number, state and date of birth above'+(items.some(n=>/medical/i.test(n)) ? ', and your medical card’s photo gives its expiration date' : '')+' (Google reads the photos; they aren’t kept).' : '')+'</p><ul class="docs">'
-    +items.flatMap(n=>sides(n) ? [[n, 0, short(n)+": front"], [n, 1, short(n)+": back"]] : [[n, 0, short(n)]]).map(([n, i, label])=>{ const id="p-"+slug(n)+"-"+i;
-      return '<li class="doc"><img class="thumb" id="t-'+id+'" alt="" hidden><span class="nm">'+esc(label)+'<small id="s-'+id+'">No photo yet</small></span>'
-        +'<label class="add"><span id="b-'+id+'">Add photo</span><input type="file" accept="image/*" data-k="'+esc(keyOf(n))+'" data-i="'+i+'" data-n="'+esc(label)+'" data-id="'+id+'" aria-label="'+esc("Add a photo: "+label)+'"></label></li>'; }).join("")+'</ul></section>';
+  if(rest.length) h+='<section><h2>'+(cards.length ? "Your other documents" : "Your documents")+'</h2><p class="note">Take a clear photo of each one, or pick one you have. All of them are needed before you can send.</p><ul class="docs">'+slots(rest)+'</ul></section>';
   h+=(items.length ? '<p class="cnt" id="cnt"></p>' : '')+'<div class="err top-err" id="e-all" role="alert" hidden></div><button type="submit" class="send" id="send">Send to '+esc(co)+'</button>'
-    +'<p class="fine">'+(bg ? "By sending, your typed answers and your signature are your electronic signature on the authorization." : "Your photos go only to "+esc(co)+".")+'</p></form>';
+    +'<p class="fine">'+(bg ? "By sending, your typed answers and your signature are your electronic signature on the authorization." : "Your photos go only to "+esc(co)+".")+'</p></form>'
+    +'<div class="cf-scrim" id="cf" hidden role="dialog" aria-modal="true" aria-labelledby="cfT"><div class="cf"></div></div>';
   $("#main").innerHTML=h;
   /* (1.55.1, the owner: "since I send it to their phone number ... the phone would be nice to be prefilled") the number the link was
      sent to is filled in, and can be changed; the name isn't (typing it is part of checking who they are) */
@@ -326,8 +368,7 @@ async function pick(inp){
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
     const data=c.toDataURL("image/jpeg", 0.82); PH[id]={k:inp.dataset.k, i:+inp.dataset.i, name:inp.dataset.n, b64:data.split(",")[1]};
     t.src=data; t.hidden=false; s.textContent="Photo added"; b.textContent="Change"; const li=inp.closest(".doc"); if(li) li.classList.remove("bad"); cnt();
-    if(/\bcdl\b/.test(String(inp.dataset.k||"")) && +inp.dataset.i===0) cdlFill(PH[id].b64, id);
-    if(/medical/.test(String(inp.dataset.k||"")) && +inp.dataset.i===0) medFill(PH[id].b64, id);
+    if(cardKind(inp.dataset.k) && +inp.dataset.i===0) cardRead(inp, id);
   }catch(e){ s.textContent="That picture couldn’t be read. Try another."; }
   inp.value="";
 }
