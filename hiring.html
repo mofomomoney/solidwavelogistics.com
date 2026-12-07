@@ -199,12 +199,32 @@ const RD=(()=>{
     const cm=U.match(/\bCLASS\s*[:.]?\s*([ABC])\b/);
     return {num:num, st:st, dob:dob, exp:exp, cls:cm ? cm[1] : ""};
   }
-  return {odo:odo, rcpt:rcpt, cdl:cdl};
+  /* a DOT medical card (the Medical Examiner's Certificate, the big form or the wallet card): when it expires, the date in its
+     "Expiration Date" box (not the form's own OMB date at the top, not the day it was signed); else its latest date still to come */
+  function med(text, today){
+    const U=String(text||"").toUpperCase(), now=today || new Date().toISOString().slice(0, 10), dates=[];
+    U.replace(/\b(0?[1-9]|1[0-2])[\/\-.](0?[1-9]|[12]\d|3[01])[\/\-.]((?:19|20)\d{2})\b/g, (m, mo, d, y, at)=>{ dates.push({iso:y+"-"+pad(mo)+"-"+pad(d), at:at}); return m; });
+    const firstAfter=i=>{ const x=dates.filter(z=>z.at>i).sort((a, b)=>a.at-b.at)[0]; return x ? x.iso : ""; };
+    const signedAt=U.search(/DATE\s*CERTIFICATE\s*SIGNED|DATE\s*SIGNED|EXAM(?:INATION)?\s*DATE/), signed=signedAt>=0 ? firstAfter(signedAt) : "";
+    let exp="";
+    const re=/(?:CERTIFICATE\s*)?EXPIRATION\s*DATE|EXPIRES/g; let m;
+    while((m=re.exec(U))){ if(/OMB[^\n]{0,40}$/.test(U.slice(Math.max(0, m.index-50), m.index))) continue; const d=firstAfter(m.index); if(d && d!==signed){ exp=d; break; } }
+    if(!exp || exp<=now){ const later=dates.map(z=>z.iso).filter(d=>d>now && d!==signed).sort().pop(); exp=later || ""; }
+    return {exp:exp};
+  }
+  return {odo:odo, rcpt:rcpt, cdl:cdl, med:med};
 })();
 /* (1.56, the owner: "reads images such as the ... CDL and puts it into text and fills the fields"; "only cdl") the CDL's front fills in the
    license number, the state that issued it and the date of birth when those boxes are empty (or still what was read before); they check
    them. Its expiry and class go with what's sent, for their driver page (the name stays theirs to type: it's part of checking who they are) */
-let CDLX={}, CSEQ=0;
+let CDLX={}, CSEQ=0, MEDX={}, MSEQ=0;
+/* (1.56, the owner: "add the medical card") the DOT medical card's photo gives its expiration date, which goes with what's sent */
+async function medFill(b64, id){
+  const seq=++MSEQ, s=$("#s-"+id); if(s) s.textContent="Photo added · reading it…";
+  const j=await readPhoto("med", b64); if(seq!==MSEQ) return;
+  const r=j ? RD.med(j.text) : null; MEDX=r && r.exp ? {medExp:r.exp} : {};
+  if(s) s.textContent=MEDX.medExp ? "Photo added. It expires "+new Date(MEDX.medExp+"T12:00:00").toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric"})+" (read from it)." : "Photo added";
+}
 async function cdlFill(b64, id){
   const seq=++CSEQ, s=$("#s-"+id); if(s) s.textContent="Photo added · reading your license…";
   const j=await readPhoto("cdl", b64); if(seq!==CSEQ) return;
@@ -259,7 +279,7 @@ function show(){
     +'<div class="padb"><span id="today"></span><button type="button" class="lnk" id="clear">Clear the signature</button></div><span class="err" id="e-sig" hidden></span></section>';
   /* (1.52.1) a document "front and back" asks for both sides, but not SolidWave's CDL (the owner: "we don't need the back") */
   const sides=n=>/front and back/i.test(n) && LK.brand!=="solidwave", short=n=>n.replace(/,?\s*front and back/i, "");
-  if(items.length) h+='<section><h2>Your documents</h2><p class="note">Take a clear photo of each one, or pick one you have. All of them are needed before you can send.'+(bg && items.some(n=>/\bcdl\b/i.test(n)) ? ' Your CDL photo fills in your license number, state and date of birth above (Google reads the photo; it isn’t kept).' : '')+'</p><ul class="docs">'
+  if(items.length) h+='<section><h2>Your documents</h2><p class="note">Take a clear photo of each one, or pick one you have. All of them are needed before you can send.'+(bg && items.some(n=>/\bcdl\b/i.test(n)) ? ' Your CDL photo fills in your license number, state and date of birth above'+(items.some(n=>/medical/i.test(n)) ? ', and your medical card’s photo gives its expiration date' : '')+' (Google reads the photos; they aren’t kept).' : '')+'</p><ul class="docs">'
     +items.flatMap(n=>sides(n) ? [[n, 0, short(n)+": front"], [n, 1, short(n)+": back"]] : [[n, 0, short(n)]]).map(([n, i, label])=>{ const id="p-"+slug(n)+"-"+i;
       return '<li class="doc"><img class="thumb" id="t-'+id+'" alt="" hidden><span class="nm">'+esc(label)+'<small id="s-'+id+'">No photo yet</small></span>'
         +'<label class="add"><span id="b-'+id+'">Add photo</span><input type="file" accept="image/*" data-k="'+esc(keyOf(n))+'" data-i="'+i+'" data-n="'+esc(label)+'" data-id="'+id+'" aria-label="'+esc("Add a photo: "+label)+'"></label></li>'; }).join("")+'</ul></section>';
@@ -305,6 +325,7 @@ async function pick(inp){
     const data=c.toDataURL("image/jpeg", 0.82); PH[id]={k:inp.dataset.k, i:+inp.dataset.i, name:inp.dataset.n, b64:data.split(",")[1]};
     t.src=data; t.hidden=false; s.textContent="Photo added"; b.textContent="Change"; const li=inp.closest(".doc"); if(li) li.classList.remove("bad"); cnt();
     if(/\bcdl\b/.test(String(inp.dataset.k||"")) && +inp.dataset.i===0) cdlFill(PH[id].b64, id);
+    if(/medical/.test(String(inp.dataset.k||"")) && +inp.dataset.i===0) medFill(PH[id].b64, id);
   }catch(e){ s.textContent="That picture couldn’t be read. Try another."; }
   inp.value="";
 }
@@ -339,6 +360,7 @@ async function send(){
     dob:d ? d.slice(5, 7)+"/"+d.slice(8, 10)+"/"+d.slice(0, 4) : "", ssn:v("ssn"), dl:v("dl").toUpperCase(), dlState:v("dlState"), date:pad2(now.getMonth()+1)+"/"+pad2(now.getDate())+"/"+now.getFullYear()} : {};
   /* (1.56) the CDL's expiry and class, read from its photo */
   if(CDLX.cdlExp || CDLX.cdlCls) Object.assign(data, {cdlExp:CDLX.cdlExp||"", cdlCls:CDLX.cdlCls||""});
+  if(MEDX.medExp) data.medExp=MEDX.medExp;
   const btn=$("#send"); btn.disabled=true; btn.textContent="Sending…";
   try{
     if(DEMO){ await new Promise(r=>setTimeout(r, 600)); return done(); }

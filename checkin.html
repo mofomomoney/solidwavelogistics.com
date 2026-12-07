@@ -191,7 +191,20 @@ const RD=(()=>{
     const cm=U.match(/\bCLASS\s*[:.]?\s*([ABC])\b/);
     return {num:num, st:st, dob:dob, exp:exp, cls:cm ? cm[1] : ""};
   }
-  return {odo:odo, rcpt:rcpt, cdl:cdl};
+  /* a DOT medical card (the Medical Examiner's Certificate, the big form or the wallet card): when it expires, the date in its
+     "Expiration Date" box (not the form's own OMB date at the top, not the day it was signed); else its latest date still to come */
+  function med(text, today){
+    const U=String(text||"").toUpperCase(), now=today || new Date().toISOString().slice(0, 10), dates=[];
+    U.replace(/\b(0?[1-9]|1[0-2])[\/\-.](0?[1-9]|[12]\d|3[01])[\/\-.]((?:19|20)\d{2})\b/g, (m, mo, d, y, at)=>{ dates.push({iso:y+"-"+pad(mo)+"-"+pad(d), at:at}); return m; });
+    const firstAfter=i=>{ const x=dates.filter(z=>z.at>i).sort((a, b)=>a.at-b.at)[0]; return x ? x.iso : ""; };
+    const signedAt=U.search(/DATE\s*CERTIFICATE\s*SIGNED|DATE\s*SIGNED|EXAM(?:INATION)?\s*DATE/), signed=signedAt>=0 ? firstAfter(signedAt) : "";
+    let exp="";
+    const re=/(?:CERTIFICATE\s*)?EXPIRATION\s*DATE|EXPIRES/g; let m;
+    while((m=re.exec(U))){ if(/OMB[^\n]{0,40}$/.test(U.slice(Math.max(0, m.index-50), m.index))) continue; const d=firstAfter(m.index); if(d && d!==signed){ exp=d; break; } }
+    if(!exp || exp<=now){ const later=dates.map(z=>z.iso).filter(d=>d>now && d!==signed).sort().pop(); exp=later || ""; }
+    return {exp:exp};
+  }
+  return {odo:odo, rcpt:rcpt, cdl:cdl, med:med};
 })();
 /* (1.56, the owner: "Especially with the driver check in to pull in the fuel receipt and the mileage") the mileage read from the dashboard
    photo (the number that fits the truck's last reading), the total and gallons from a receipt: put in the boxes when they're empty (or
