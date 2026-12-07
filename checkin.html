@@ -181,6 +181,13 @@ const RD=(()=>{
       /\bDL\b\s*[:#.]?\s*([A-Z0-9][A-Z0-9 \-]{4,24})/, /\bID\s*(?:NO\.?|#)?\s*[:#.]?\s*(\d[\d \-]{6,16})/]){
       const m=re.exec(U); if(m){ num=clean(m[1]); if(num) break; }
     }
+    /* Google often reads a card's labels as one group and its values as another: then the number is the first line shaped like one
+       (a letter or two and digits, or digits with spaces or dashes; not a date, a ZIP or an address) after the label, else the first anywhere */
+    if(!num){
+      const shaped=l=>{ if(!/^[A-Z]{0,3}\d[\d \-]*$/.test(l) || /\d[\/.]\d/.test(l)) return ""; const bare=l.replace(/[\s-]/g, ""); return bare.length>=5 && bare.length<=20 && /\d{4}/.test(bare) && (/[A-Z]/.test(bare) || bare.length>=6) ? l.replace(/\s+/g, " ") : ""; };
+      const lab=lines.findIndex(l=>/\b(?:4D|DLN|DL|LIC(?:ENSE)?\s*(?:NO|#|NUMBER)|ID\s*(?:NO|#)?)\b/.test(l)), pick=xs=>{ for(const l of xs){ const s=shaped(l); if(s) return s; } return ""; };
+      num=(lab>=0 ? pick(lines.slice(lab+1, lab+12)) : "") || pick(lines);
+    }
     const cm=U.match(/\bCLASS\s*[:.]?\s*([ABC])\b/);
     return {num:num, st:st, dob:dob, exp:exp, cls:cm ? cm[1] : ""};
   }
