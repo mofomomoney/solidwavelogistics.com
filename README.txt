@@ -32,6 +32,12 @@ something new; then "put the tracker on a separate page on its own")
   forms/background-check-authorization.pdf (2026-12-06, the owner's yes): RAS's background check authorization,
     blank except the carrier (SolidWave Concrete Solutions LLC), the RAS location and Driver. SolidWave Tracker's
     documents request links to it (Recruitment › Change the list or message › Link to the background check form).
+  hiring.html (2026-12-06, the owner: "i cant have the website name link at the top being mofomomoney.github.io"): the
+    online form an applicant opens from their personal link (solidwavelogistics.com/hiring?t=...): their details, a
+    signature with a finger, photos of their documents, all sent straight into the company's SolidWave Tracker account.
+    It's the app's own app/form.html, made here by tools/sync-hiring.js (with the app's Firebase settings, its Firebase
+    code at assets/js/firebase.js and the logo from assets/img); run that again whenever the app's form page changes.
+    Not linked from the site, kept out of search (robots.txt and the page's own noindex).
   Both forms check every box and say what's wrong under it. There's no server behind the site, so sending one
   opens the visitor's own email with everything filled in, addressed to info@; if nothing opens, they can copy
   it. (Applications going straight into SolidWave Tracker is waiting on the owner.)
