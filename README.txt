@@ -38,6 +38,10 @@ something new; then "put the tracker on a separate page on its own")
     It's the app's own app/form.html, made here by tools/sync-hiring.js (with the app's Firebase settings, its Firebase
     code at assets/js/firebase.js and the logo from assets/img); run that again whenever the app's form page changes.
     Not linked from the site, kept out of search (robots.txt and the page's own noindex).
+  checkin.html (2026-12-06, the owner: "I want to text them a link where they can fill that out quickly during their shift"): each
+    driver's own morning check-in (solidwavelogistics.com/checkin?t=...): their truck, its mileage with a photo of the dashboard, their
+    routes and stops, and whether they need diesel, sent straight into SolidWave Tracker. Made from the app's app/checkin.html by the same
+    tools/sync-hiring.js; not linked from the site, kept out of search.
   Both forms check every box and say what's wrong under it. There's no server behind the site, so sending one
   opens the visitor's own email with everything filled in, addressed to info@; if nothing opens, they can copy
   it. (Applications going straight into SolidWave Tracker is waiting on the owner.)

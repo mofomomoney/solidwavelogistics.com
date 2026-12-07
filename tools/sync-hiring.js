@@ -14,5 +14,11 @@ let h = swap(form, "/*FIREBASE_CONFIG*/", cfg);
 h = swap(h, '<script src="vendor/firebase.js"></script>', '<script src="assets/js/firebase.js"></script>');
 h = swap(h, 'src="brand/logo-dark.png"', 'src="assets/img/logo-dark.png"');
 fs.writeFileSync(path.join(site, "hiring.html"), h);
+/* (2026-12-06) the drivers' morning check-in (solidwavelogistics.com/checkin?t=...), made the same way from the app's app/checkin.html */
+const ck = fs.readFileSync(path.join(app, "app", "checkin.html"), "utf8");
+let c = swap(ck, "/*FIREBASE_CONFIG*/", cfg);
+c = swap(c, '<script src="vendor/firebase.js"></script>', '<script src="assets/js/firebase.js"></script>');
+c = swap(c, 'src="brand/logo-dark.png"', 'src="assets/img/logo-dark.png"');
+fs.writeFileSync(path.join(site, "checkin.html"), c);
 fs.copyFileSync(path.join(app, "app", "vendor", "firebase.js"), path.join(site, "assets", "js", "firebase.js"));
-console.log("hiring.html made from the app's form page");
+console.log("hiring.html and checkin.html made from the app's pages");
