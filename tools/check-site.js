@@ -35,7 +35,7 @@ async function check(name, W, H, page) {
   const info = await js(`await Promise.race([document.fonts.ready, new Promise(r=>setTimeout(r,8000))]); await new Promise(r=>setTimeout(r,400));
     document.documentElement.style.scrollBehavior="auto";
     const vw=document.documentElement.clientWidth, say=e=>(e.id ? "#"+e.id : "")+(e.className && typeof e.className==="string" ? "."+e.className.trim().split(/\\s+/).join(".") : "")||e.tagName.toLowerCase();
-    const skip=e=>e.closest(".trap,[hidden],.zoom,.split") || (e.closest(".slide") && e.closest(".slide").getAttribute("aria-hidden")==="true") || getComputedStyle(e).display==="none";
+    const skip=e=>e.closest(".trap,[hidden],.zoom,.split,.fit") || (e.closest(".slide") && e.closest(".slide").getAttribute("aria-hidden")==="true") || getComputedStyle(e).display==="none";
     const scrollers=["deck","deck-tabs","track","pic","win","top"];   /* the top trims the wave on purpose */
     const out=[], cut=[];
     [].slice.call(document.querySelectorAll("body *")).forEach(e=>{
@@ -48,10 +48,10 @@ async function check(name, W, H, page) {
     const tiny=tap.filter(x=>x.r.height<24 || x.r.width<24).map(x=>say(x.e)+" "+Math.round(x.r.width)+"x"+Math.round(x.r.height));
     const small=tap.filter(x=>x.r.height<44 && !x.e.closest("p,.msg")).map(x=>say(x.e)+" "+Math.round(x.r.width)+"x"+Math.round(x.r.height));
     const h1=document.querySelector("h1"), lh=parseFloat(getComputedStyle(h1).lineHeight)||parseFloat(getComputedStyle(h1).fontSize);
-    const minFont=[].slice.call(document.querySelectorAll("p,label,li,span,a,button,small,b")).filter(e=>!skip(e) && e.getBoundingClientRect().height>0 && e.textContent.trim() && !e.closest(".zoom,.win .tb,.eyebrow,.kicker"))
+    const minFont=[].slice.call(document.querySelectorAll("p,label,li,span,a,button,small,b")).filter(e=>!skip(e) && e.getBoundingClientRect().height>0 && e.textContent.trim() && !e.closest(".zoom,.win .tb,.eyebrow,.kicker,.fit"))
       .map(e=>({e:e,f:parseFloat(getComputedStyle(e).fontSize)})).filter(x=>x.f<14).map(x=>say(x.e)+" "+x.f+"px");
     return {h:Math.ceil(document.documentElement.scrollHeight), sideways:document.documentElement.scrollWidth>vw, out:out.slice(0,8), cut:cut.slice(0,8),
-      fonts:document.fonts.check('800 40px Saira') && document.fonts.check('400 16px "IBM Plex Sans"'),
+      fonts:document.fonts.check('800 40px "Plus Jakarta Sans"') && document.fonts.check('400 16px "Plus Jakarta Sans"'),
       brokenPictures:[].slice.call(document.images).filter(i=>i.loading!=="lazy" && (!i.complete || !i.naturalWidth)).length,
       tiny:tiny.slice(0,6), under44:small.slice(0,10), headlineLines:Math.round(h1.getBoundingClientRect().height/lh), h1px:parseFloat(getComputedStyle(h1).fontSize), smallText:minFont.slice(0,6)};`);
   /* the slideshow moves on by itself once it's on screen */
@@ -70,7 +70,7 @@ async function check(name, W, H, page) {
       set(f, wrong[0], good[wrong[0]]); f.requestSubmit();
       r.sent=!!window.__mailed && f.querySelectorAll('[aria-invalid="true"],.err').length===0 && /Almost done/.test(f.querySelector(".msg").textContent);
       return r; };
-    out.request=run("inquire", {name:"Jordan Avery", org:"Example Freight Co", email:"jordan@example.com", phone:"", region:"Kansas City area", details:"Two routes, Monday to Saturday, starting next month."}, ["email","jordan@example"]);
+    out.request=run("inquire", {name:"Jordan Avery", org:"Example Freight Co", email:"jordan@example.com", phone:"", region:"Midwest", details:"Two routes, Monday to Saturday, starting next month."}, ["email","jordan@example"]);
     out.application=run("apply", {name:"Sam Rivera", phone:"(555) 555-0142", where:"64105", years:"3 to 5", equipment:"Tractor-trailer"}, ["phone","555-0142"]);
     return out;`);
   /* the forms back as they were, then the whole page in one piece (the window as tall as the page) */

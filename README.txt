@@ -4,31 +4,34 @@ The company website for solidwavelogistics.com (bought by the owner at Porkbun o
 October). One page, no build step: index.html, assets/css/site.css and assets/js/site.js. It's kept here, outside
 OneDrive, like the app (ProjectTrackerDesktop), with its history in git.
 
-THE PAGES (2026-10-20: the owner's brief: say what we do, with substance, before the software; each part says
-something new; then "put the tracker on a separate page on its own")
+THE PAGES (2026-12-07: redesigned from the owner's three pictures of the home page, Our operation and Drive with us:
+a white bar on top, navy and the logo's blue, one bold sans, Plus Jakarta Sans; before that, 2026-10-20, the owner's
+brief: say what we do, with substance, before the software)
   index.html, top to bottom:
-  - The top: "Your routes. Our responsibility." and one sentence (we supply and manage the fleet and Class A CDL
-    drivers that cover your contracted routes), Partner with SolidWave, a quiet driver link. On the logo's wave:
-    How we work, three steps (the partnership, in order).
-  - What we do (#what-we-do): "Last-mile delivery. Fully managed." The subcontractor intro, the three services
-    (contracted route coverage; fleet and driver solutions; daily operations management), and on navy "Why
-    subcontract your routes to SolidWave?" with its paragraph and six points. No savings claims or guarantees.
-  - Our operation (#operation): "Our operation. Our technology." with the Built in-house label, what Tracker is,
-    and See SolidWave Tracker (its own page). Beside it, three app pages fanned out like a hand of cards that take
-    turns in front every 2 seconds (the owner's idea; still for people who turn motion off). The card pictures are
-    small copies made by tools/make-cards.js.
-  - Let's cover your routes (#contact): the request form and the email link.
-  - Drive with SolidWave (#drive): one line and Apply now (the application is drive.html).
-  - The bottom: logo, links, the email, the year.
-  tracker.html: the SolidWave Tracker page, written by tools/showcase.js: the same heading and line, then the
-    slideshow (Routes, Drivers, Fleet, two points each; on a phone one at a time, dots, swipe, the picture moves
-    in on the lit part), and Partner with SolidWave. Documents and the Forecast stay in the folder, off the page.
-  drive.html: the recruiting page for Class A drivers (the owner, 2026-10-20, from a flyer: "try hard to recruit
-    drivers", trucks provided, Moffett training, worded as the subcontractor): "Class A drivers wanted. We provide
-    the truck.", Driver benefits: six (truck provided; competitive pay; weekly pay; consistent routes; up to 6
-    days a week; local routes), what you need (Moffett or forklift experience preferred; no experience? we train you on the Moffett), what you need, what
-    happens next, and the application (name, phone, city or ZIP, years with a Class A, equipment). Weekly pay and
-    up to 6 days a week come from the flyer.
+  - The top: "Contracted route coverage / Your routes. Our responsibility." over a navy fade into the dock photo,
+    Partner with SolidWave and Drive with us.
+  - What we do (#what-we-do): the three services in a band (contracted route coverage; fleet and driver solutions;
+    daily operations management), then "Built for reliable last-mile delivery." in three steps.
+  - Our operation (#operation): "Our operation. Our technology." beside SolidWave Tracker on a laptop (sample data),
+    and Explore SolidWave Tracker (tracker.html).
+  - Let's cover your routes (#contact): the business inquiry (name, company, email, phone, service region, route
+    requirements).
+  - The drivers' band: "Class A CDL drivers. We provide the truck." and Apply now (drive.html).
+  - The bottom (every page): logo, links, the email, the year.
+  tracker.html (Our operation): "Built in-house / Operational control. Built into every route." beside today's routes
+    in SolidWave Tracker; then Every route covered, Vetted before day one, Equipment ready to roll, each beside a
+    screen of the system; then "Reliable routes start with accountable operations." and Partner with SolidWave.
+  drive.html (Drive with us): "Bring your CDL. We'll bring the truck." beside the driver photo; truck provided, local
+    routes, consistent work; "A better way to drive." (day rate, up to six days a week, contracted recurring routes,
+    Moffett training available); What you need beside the application (full name, phone, city or ZIP, years with a
+    Class A, equipment); the path to the driver's seat (four steps); "Ready to get behind the wheel?".
+  The screens of SolidWave Tracker on these pages are drawn in the page itself (.app in site.css), with made-up
+    routes, people and trucks and a "Sample data" tag, at one size, and shrunk to fit by site.js. They use the app's
+    own sections (Operations, Stores, Drivers, Fleet, Documents) and its words (Completed, Not marked, Checked in,
+    On a route, Configuration), and nothing that would promise customers live tracking.
+  The photos (assets/img/photo) are cut from the owner's three pictures (2026-12-07); sharper originals can replace
+    them under the same names. tools/showcase.js, make-cards.js and the app pictures in assets/img/app belong to the
+    old slideshow and card fan: they no longer write or appear on the pages.
   forms/background-check-authorization.pdf (2026-12-06, the owner's yes): RAS's background check authorization,
     blank except the carrier (SolidWave Concrete Solutions LLC), the RAS location and Driver. SolidWave Tracker's
     documents request links to it (Recruitment › Change the list or message › Link to the background check form).
@@ -38,6 +41,10 @@ something new; then "put the tracker on a separate page on its own")
     It's the app's own app/form.html, made here by tools/sync-hiring.js (with the app's Firebase settings, its Firebase
     code at assets/js/firebase.js and the logo from assets/img); run that again whenever the app's form page changes.
     Not linked from the site, kept out of search (robots.txt and the page's own noindex).
+    (2026-12-07, the owner: "Give a 10 second timer when the driver finishes his forms and reroute to the driver page of our
+    website. Make sure that timer is animated and visible") After a SolidWave applicant sends everything, the thank-you shows a
+    ring that runs down for 10 seconds with the seconds in the middle, then opens drive.html; Go now goes at once, Stay here
+    stops it. Other companies' applicants don't get it. It lives in the app's app/form.html like the rest of the page.
   checkin.html (2026-12-06, the owner: "I want to text them a link where they can fill that out quickly during their shift"): each
     driver's own morning check-in (solidwavelogistics.com/checkin?t=...): their truck, its mileage with a photo of the dashboard, their
     routes and stops, and whether they need diesel, sent straight into SolidWave Tracker. Made from the app's app/checkin.html by the same
