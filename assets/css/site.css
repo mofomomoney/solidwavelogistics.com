@@ -264,12 +264,21 @@ ul,ol{padding:0;list-style:none}
 .who .pill{margin-left:auto}
 .who .alerts .pill{margin-left:0;gap:6px}
 .who .alerts .pill svg{width:13px;height:13px}
-/* the laptop on the home page */
-.laptop{width:760px;padding:0 34px}
-.lap-screen{padding:14px 14px 16px;border-radius:20px 20px 6px 6px;background:#0D1424;box-shadow:0 30px 60px -28px rgba(0,19,52,.55)}
-.lap-screen .app{width:664px;border-radius:10px;box-shadow:none}
-.lap-base{position:relative;height:18px;margin:0 -34px;border-radius:0 0 20px 20px;background:linear-gradient(180deg,#E2E6EC 0,#B9C0CA 55%,#9AA2AE 100%);box-shadow:0 18px 30px -16px rgba(0,19,52,.45)}
-.lap-base::before{content:"";position:absolute;left:50%;top:0;width:110px;height:7px;margin-left:-55px;border-radius:0 0 8px 8px;background:#A8B0BC}
+/* the laptop on the home page (the owner, 2026-12-07: "this laptop looks weird and not proportional"): a thin, even black bezel round
+   a wide screen that the system fills edge to edge, on a slim base a little wider than the lid, like the owner's picture */
+.laptop{width:760px;padding:0}
+.lap-screen{width:700px;margin:0 auto;padding:12px;border-radius:20px 20px 4px 4px;background:#0A0E17;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 30px 60px -30px rgba(0,19,52,.55)}
+.lap-screen .app{display:flex;flex-direction:column;width:676px;height:414px;border-radius:5px;box-shadow:none}
+.laptop .app-top{flex:0 0 auto;height:44px;font-size:14.5px}
+.laptop .app-body{flex:1 1 auto}
+.laptop .app-main{min-height:0;padding:12px 16px}
+.laptop .app-h{margin-bottom:10px}
+.laptop .kpis{margin-bottom:10px}
+.laptop .kpi{padding:8px 12px}
+.laptop .app-tabs{margin-bottom:8px}
+.laptop .app-t td{padding:5px 10px}
+.lap-base{position:relative;width:760px;height:20px;border-radius:2px 2px 26px 26px / 2px 2px 14px 14px;background:linear-gradient(180deg,#F2F4F7 0,#DCE0E6 24%,#BFC6CF 72%,#A1A9B4 100%);box-shadow:0 22px 34px -20px rgba(0,19,52,.5)}
+.lap-base::before{content:"";position:absolute;left:50%;top:0;width:124px;height:7px;margin-left:-62px;border-radius:0 0 10px 10px;background:linear-gradient(180deg,#A6AEB9,#C6CCD4)}
 
 /* 404 */
 .lost{display:flex;align-items:center;min-height:100vh;background:var(--navy);color:#fff}
