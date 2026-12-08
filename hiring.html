@@ -149,16 +149,17 @@ const FIREBASE_CONFIG={apiKey:"AIzaSyAvU18_iou84OFNlAnjkJRwn1Ni47uPJzM", authDom
   messagingSenderId:"949162479161", appId:"1:949162479161:web:5c0dac9c6285a7f0b207e8"};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s==null ? "" : s).replace(/[&<>"']/g, c=>({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
-const P=new URLSearchParams(location.search), T=(P.get("t")||"").replace(/[^A-Za-z0-9]/g, "").slice(0, 40), DEMO=!!window.__formDemo || P.get("demo")==="1";
+const P=new URLSearchParams(location.search), T=(P.get("t")||"").replace(/[^A-Za-z0-9]/g, "").slice(0, 40), DEMO=!!window.__formDemo || P.get("demo")==="1", SNAPTEST=DEMO && P.get("test")==="1";   /* (1.68.2) the camera's test numbers: only on ?demo=1&test=1, so the practice copy is just what applicants see */
 const STATES="AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ");
 let LK=null, db=null;
 /* (1.56) Google reads a photo through the account's reader (Firebase, functions/index.js): only with this page's live link, and nothing is
-   kept. It answers the photo's text, or nothing (no signal, a link that's done): then the boxes are typed as before */
+   kept. It answers the photo's text, or nothing (no signal, a link that's done): then the boxes are typed as before. (1.68.2, the owner: "I
+   need it to mimicking exactly what the applicant sees") the practice copy (?demo=1) is read too, on the company's own pages, a few a day */
 async function readPhoto(kind, b64){
-  if(DEMO || !T || !b64 || typeof FIREBASE_CONFIG==="undefined" || !FIREBASE_CONFIG.projectId) return null;
+  if((!DEMO && !T) || !b64 || typeof FIREBASE_CONFIG==="undefined" || !FIREBASE_CONFIG.projectId) return null;
   try{
     const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(), 20000);
-    const r=await fetch("https://us-central1-"+FIREBASE_CONFIG.projectId+".cloudfunctions.net/readPhoto", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({t:T, kind:kind, img:b64}), signal:ctl.signal});
+    const r=await fetch("https://us-central1-"+FIREBASE_CONFIG.projectId+".cloudfunctions.net/readPhoto", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(DEMO ? {demo:true, kind:kind, img:b64} : {t:T, kind:kind, img:b64}), signal:ctl.signal});
     clearTimeout(tm); if(!r.ok) return null; const j=await r.json(); return j && j.ok ? j : null;
   }catch(e){ return null; }
 }
@@ -600,7 +601,7 @@ function snapTake(shot, hand, boxOnly){
   const o=snapWarp(shot.c, shot.q, SNAP_W, SNAP_H), g=snapGlare(o.d);
   if(!hand && g>0.1){ SNAP.stat.glare++; SNAP.best=null; SNAP.n=0; SNAP.hist.length=0; SNAP.waitT=performance.now()+2000; snapSay("Too much glare. Tilt the card a little away from the light."); return; }
   SNAP.taking=true; SNAP.took=true; clearTimeout(SNAP.tm);
-  const note=DEMO ? snapNote(hand ? (boxOnly ? "box" : "hand") : "auto", shot, g) : null;
+  const note=SNAPTEST ? snapNote(hand ? (boxOnly ? "box" : "hand") : "auto", shot, g) : null;
   const fl=$("#snapFlash"); fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
   if(navigator.vibrate) navigator.vibrate(30);
   snapSay("Got it");
@@ -626,7 +627,7 @@ function snapFail(e){
 }
 function snapClose(back){
   if(!SNAP.open) return;
-  if(DEMO && SNAP.live && !SNAP.took) snapTestAdd(snapNote(SNAP.closeHow==="file" ? "file" : "closed", null, null));
+  if(SNAPTEST && SNAP.live && !SNAP.took) snapTestAdd(snapNote(SNAP.closeHow==="file" ? "file" : "closed", null, null));
   SNAP.open=false; SNAP.taking=false; SNAP.live=false; clearTimeout(SNAP.tm);
   if(SNAP.stream){ SNAP.stream.getTracks().forEach(t=>t.stop()); SNAP.stream=null; }
   const v=$("#snapV"); v.pause(); v.srcObject=null;
@@ -636,7 +637,7 @@ function snapClose(back){
   if(SNAP.pushed){ SNAP.pushed=false; if(back!==false) history.back(); }
 }
 /* (1.68.1, the owner: "use that demo as a test where the data will be fed back to you so you can double check") on the practice copy
-   (?demo=1) only: after each try, what the camera did, in numbers, never a picture: how long it took, how often it found the card, its
+   (?demo=1&test=1) only: after each try, what the camera did, in numbers, never a picture: how long it took, how often it found the card, its
    size, edges, shape and sharpness, the glare, the phone's camera and how fast it ran. Copy the results puts them on the phone's clipboard */
 function snapNote(how, shot, glare){
   const S=SNAP.stat, v=$("#snapV"), f=how==="auto" || how==="hand" ? SNAP.lastF : null;
@@ -681,7 +682,7 @@ function keyOf(n){ return String(n||"").trim().toLowerCase().replace(/\s+/g, " "
 function slug(s){ return keyOf(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "doc"; }
 function stop(msg){ $("#hi").textContent=""; $("#main").innerHTML='<div class="box no" role="alert">'+esc(msg)+'</div>'; }
 async function start(){
-  if(DEMO){ LK={uid:"demo", first:"Pat", phone:"2015550190", company:"SolidWave Logistics", brand:"solidwave", form:"#", exp:Date.now()+864e5,
+  if(DEMO){ LK={uid:"demo", first:"Pat", phone:"2015550190", company:"SolidWave Logistics", brand:"solidwave", form:"https://solidwavelogistics.com/forms/background-check-authorization.pdf", exp:Date.now()+864e5,   /* as SolidWave's own links */
     items:["Social Security card", "CDL", "DOT medical card", "Background check authorization, filled in and signed", "Selfie with a solid background"]}; return show(); }
   if(!T) return stop("This link isn’t complete. Open the whole link from the message you got.");
   try{
