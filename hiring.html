@@ -346,7 +346,7 @@ function snapUi(){
 }
 async function snapOpen(inp){
   if(SNAP.open) return;
-  const el=snapUi(), my=SNAP.seq=(SNAP.seq||0)+1; Object.assign(SNAP, {open:true, taking:false, live:false, inp:inp, t0:performance.now(), hist:[], best:null, n:0, q:null, waitT:0, took:false, lastF:null, closeHow:"", lockT:0, stat:{frames:0, found:0, ms:0, max:0, pat:"", glare:0}});
+  const el=snapUi(), my=SNAP.seq=(SNAP.seq||0)+1; Object.assign(SNAP, {open:true, taking:false, live:false, inp:inp, t0:performance.now(), hist:[], best:null, n:0, q:null, waitT:0, took:false, lastF:null, closeHow:"", stillMs:0, lastT:0, stat:{frames:0, found:0, ms:0, max:0, pat:"", glare:0, moves:[]}});
   if(SNAP.cvs.length!==2) SNAP.cvs=[document.createElement("canvas"), document.createElement("canvas")];
   $("#snapT").textContent=+inp.dataset.i===1 ? "Back of your CDL" : "Front of your CDL";
   $("#snapErr").hidden=true; $("#snapBox").hidden=false; $("#snapBox").classList.remove("on"); $("#snapNow").hidden=true; $("#snapFile").classList.remove("big");
@@ -518,23 +518,25 @@ function snapFind(L, C, w, h, box){
   for(const z of ok){ z.sc=Math.pow(z.S, TU.sq||2)*Math.exp(-Math.pow((z.asp-CARD_R)/(TU.sig||0.15), 2))*Math.pow(z.area/top, TU.pow==null ? 0.5 : TU.pow); if(!best || z.sc>best.sc) best=z; }
   return best;
 }
-/* each frame: the card found, then held still (its corners within 1.5% of the box's width over 4 frames), then the sharpest of the
-   next 3 frames (up to 2.5 seconds while it's blurry) */
+/* each frame: the card found, then held still (its corners within 2.5% of the box's width over 3 frames), then the sharper of 2 held-still
+   frames (waiting up to 2.5 seconds while they're blurry). (1.68.2, from the owner's iPhone: a hand held still still moves the card about
+   1–2% a frame, and the 1.5% over 4 frames kept it waiting for seconds.) A frame held still is kept while the card is still found */
 function snapStep(v, t){
   const G=snapGeo(v), f=snapLook(v, v.videoWidth, v.videoHeight, G), q=f ? f.q : null, say=s=>{ if(t>SNAP.waitT) snapSay(s); };
   const mark=c=>{ const S=SNAP.stat; S.pat=(S.pat+c).slice(-120); if(c!==".") S.found++; };   /* each frame: . no card, o found and moving, # held still */
   SNAP.q=q; SNAP.qt=t; snapDraw(q, G); $("#snapBox").classList.toggle("on", !!q);
-  if(!q){ mark("."); SNAP.hist.length=0; SNAP.best=null; SNAP.n=0; return say("Fit your CDL in the box"); }
+  const dt=Math.min(300, t-(SNAP.lastT||t)); SNAP.lastT=t;
+  if(!q){ mark("."); SNAP.hist.length=0; SNAP.best=null; SNAP.n=0; SNAP.stillMs=0; return say("Fit your CDL in the box"); }
   SNAP.lastF=f;
-  const L=SNAP.hist; L.push({q:q, t:t}); if(L.length>4) L.shift();
-  const tol=0.015*G.w, steady=L.length===4 && t-L[0].t<1000 && L.every(z=>z.q.every((p, i)=>Math.hypot(p[0]-q[i][0], p[1]-q[i][1])<=tol));
-  if(!steady){ mark("o"); SNAP.best=null; SNAP.n=0; return say(f.size<0.6 ? "Move a little closer" : "Hold still…"); }
-  mark("#"); say("Hold still…");
-  if(!SNAP.n) SNAP.lockT=t;
+  const L=SNAP.hist; L.push({q:q, t:t}); if(L.length>3) L.shift();
+  if(L.length>1){ const pq=L[L.length-2].q, mv=Math.max(...q.map((p, i)=>Math.hypot(p[0]-pq[i][0], p[1]-pq[i][1])))/G.w*100, M=SNAP.stat.moves; M.push(mv); if(M.length>400) M.shift(); }
+  const tol=0.025*G.w, steady=L.length===3 && t-L[0].t<900 && L.every(z=>z.q.every((p, i)=>Math.hypot(p[0]-q[i][0], p[1]-q[i][1])<=tol));
+  if(!steady){ mark("o"); return say(f.size<0.6 ? "Move a little closer" : "Hold still…"); }
+  mark("#"); say("Hold still…"); SNAP.stillMs+=dt;   /* how long it has been held still, all told */
   const shot=snapGrab(v, q); SNAP.n++;
   if(!SNAP.best || shot.sharp>SNAP.best.sharp) SNAP.best=shot;
-  if(SNAP.n<3) return;
-  if(SNAP.best.sharp<SNAP_SHARP && t-SNAP.lockT<2500) return say("Hold still so it can focus");
+  if(SNAP.n<2) return;
+  if(SNAP.best.sharp<SNAP_SHARP && SNAP.stillMs<2500) return say("Hold still so it can focus");
   snapTake(SNAP.best, false);
 }
 /* this frame at full size, cut to the card (at most 2000 across: the photo is 1600 wide), and how sharp it is */
@@ -638,9 +640,10 @@ function snapClose(back){
    size, edges, shape and sharpness, the glare, the phone's camera and how fast it ran. Copy the results puts them on the phone's clipboard */
 function snapNote(how, shot, glare){
   const S=SNAP.stat, v=$("#snapV"), f=how==="auto" || how==="hand" ? SNAP.lastF : null;
-  return {how:how, secs:SNAP.live ? (performance.now()-SNAP.t0)/1000 : 0, frames:S.frames, found:S.found, ms:S.frames ? Math.round(S.ms/S.frames) : 0, max:Math.round(S.max), pat:S.pat,
+  const mv=S.moves.slice().sort((a, b)=>a-b), at=p=>mv.length ? mv[Math.min(mv.length-1, Math.floor(mv.length*p))] : null;
+  return {how:how, mvMid:at(0.5), mvHi:at(0.9), secs:SNAP.live ? (performance.now()-SNAP.t0)/1000 : 0, frames:S.frames, found:S.found, ms:S.frames ? Math.round(S.ms/S.frames) : 0, max:Math.round(S.max), pat:S.pat,
     cam:(v.videoWidth||0)+"×"+(v.videoHeight||0), f:f ? {size:f.size, s:f.s, asp:f.asp} : null, sharp:shot ? shot.sharp : null, glare:glare, holds:S.glare,
-    held:how==="auto" && SNAP.lockT ? (performance.now()-SNAP.lockT)/1000 : null};
+    held:how==="auto" ? SNAP.stillMs/1000 : null};
 }
 function snapTestAdd(z){
   (SNAP.tests=SNAP.tests||[]).push(z);
@@ -663,6 +666,7 @@ function snapTestText(){
     out.push("#"+(i+1)+" "+WHY[z.how]+" after "+n(z.secs, 1)+" s · camera "+z.cam+" · "+z.frames+" frames, card found in "+z.found+" · "+z.ms+" ms a frame (slowest "+z.max+")");
     if(z.sharp!=null) out.push("   card "+(z.f ? n(z.f.size, 2)+" of the box · edges "+n(z.f.s, 0)+" of 64 · shape "+n(z.f.asp, 3)+" (a card is 1.586)" : "not found")
       +" · sharpness "+n(z.sharp, 1)+" (needs "+SNAP_SHARP+") · glare "+n(z.glare*100, 1)+"% (stops at 10%) · glare holds "+z.holds+(z.held!=null ? " · held still "+n(z.held, 1)+" s" : ""));
+    if(z.mvMid!=null) out.push("   card moved between frames: usually "+n(z.mvMid, 1)+"%, up to "+n(z.mvHi, 1)+"% of the box (held still: within 2.5% over 3 frames)");
     out.push("   frames: "+(z.pat||"–"));
   });
   return out.join("\n");
