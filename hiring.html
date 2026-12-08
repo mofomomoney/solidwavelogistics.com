@@ -309,7 +309,7 @@ function cardCheck(kind, r, inp, id){
    edges are found in the box and it's held still, the sharpest of the next few frames is taken, and what's inside the card's edges is
    straightened out to a flat card, always 1600 × 1009 (a card shot at a slant comes out square). Then it's read and checked as before.
    Take the photo (after 5 seconds) takes it by hand; Use a photo you have opens the phone's own picker, as before. Computers, and phones
-   whose camera can't open (that's said), keep the picker. Nothing leaves the phone until Send */
+   whose camera can't open (that's said), keep the picker. The camera's picture isn't kept or sent: only the photo taken, as a picked one was */
 const CARD_R=85.6/53.98, SNAP_W=1600, SNAP_H=Math.round(SNAP_W/CARD_R), SNAP_EDGE=5, SNAP_SHARP=10;
 const SNAP={open:false, pass:false, hist:[], cvs:[]};
 const snapFor=x=>cardKind(x.dataset.k)==="cdl";
@@ -341,7 +341,7 @@ function snapUi(){
 }
 async function snapOpen(inp){
   if(SNAP.open) return;
-  const el=snapUi(); Object.assign(SNAP, {open:true, taking:false, live:false, inp:inp, t0:performance.now(), hist:[], best:null, n:0, q:null, waitT:0});
+  const el=snapUi(), my=SNAP.seq=(SNAP.seq||0)+1; Object.assign(SNAP, {open:true, taking:false, live:false, inp:inp, t0:performance.now(), hist:[], best:null, n:0, q:null, waitT:0});
   if(SNAP.cvs.length!==2) SNAP.cvs=[document.createElement("canvas"), document.createElement("canvas")];
   $("#snapT").textContent=+inp.dataset.i===1 ? "Back of your CDL" : "Front of your CDL";
   $("#snapErr").hidden=true; $("#snapBox").hidden=false; $("#snapBox").classList.remove("on"); $("#snapNow").hidden=true; $("#snapFile").classList.remove("big");
@@ -350,8 +350,8 @@ async function snapOpen(inp){
   snapLay(); snapDraw(null); snapSay("Opening the camera…"); setTimeout(()=>{ if(SNAP.open) $("#snapX").focus(); }, 30);
   let st;
   try{ st=await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:"environment"}, width:{ideal:3840}, height:{ideal:2160}}}); }
-  catch(e){ return snapFail(e); }
-  if(!SNAP.open){ st.getTracks().forEach(t=>t.stop()); return; }
+  catch(e){ if(SNAP.seq===my) snapFail(e); return; }
+  if(!SNAP.open || SNAP.seq!==my){ st.getTracks().forEach(t=>t.stop()); return; }   /* closed (or opened again) while the phone asked */
   SNAP.stream=st;
   const tr=st.getVideoTracks()[0];
   if(tr){
@@ -409,8 +409,8 @@ function snapLook(src, VW, VH, G){
   const x=c.getContext("2d", {willReadFrequently:true}); x.imageSmoothingQuality="high"; x.drawImage(src, rx, ry, rw, rh, 0, 0, sw, sh);
   const d=x.getImageData(0, 0, sw, sh).data, n=sw*sh, L=new Float32Array(n), C=new Float32Array(n);
   for(let i=0, j=0; i<n; i++, j+=4){ L[i]=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2]; C[i]=0.5*(d[j+2]-d[j]); }
-  /* the camera's middle and how far it sees (a phone's main camera: about 0.75 × the picture's long side), for the card's real shape */
-  const f=snapFind(L, C, sw, sh, {x:(G.x-rx)*k, y:(G.y-ry)*k, w:G.w*k, h:G.h*k, pp:[(VW/2-rx)*k, (VH/2-ry)*k], f:0.75*Math.max(VW, VH)*k});   /* how far a phone camera sees: about 0.55–1 × the long side */
+  /* for the card's real shape: the camera's middle, and how far it sees (a phone's main camera: about 0.55–1 × the picture's long side) */
+  const f=snapFind(L, C, sw, sh, {x:(G.x-rx)*k, y:(G.y-ry)*k, w:G.w*k, h:G.h*k, pp:[(VW/2-rx)*k, (VH/2-ry)*k], f:0.75*Math.max(VW, VH)*k});
   return f ? {q:f.q.map(p=>[p[0]/k+rx, p[1]/k+ry]), size:f.size, asp:f.asp, s:f.S} : null;
 }
 /* a slanted picture of a rectangle (corners q: top left, top right, bottom right, bottom left): the rectangle's own width over its height,
