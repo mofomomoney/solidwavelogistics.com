@@ -58,8 +58,9 @@ brief: say what we do, with substance, before the software)
     (the website, its forms, the hiring and check-in pages, and the driver texts), the Driver Texts terms (signing up with JOIN, what we
     send and how often, up to 10 a day, rates, safety, STOP and HELP), and the sign-up page (Text JOIN in a blue band with the program's
     words, how it works, the morning text, the words drivers can text). Linked in every page's bottom line (Privacy, Text message terms);
-    the sign-up page isn't linked from the menus. THE TOLL-FREE NUMBER is (8XX) XXX-XXXX in terms.html and driver-texts.html, shown and
-    in the sms: links, until it's bought: put the real one in before these go online. Keep the words the same as the texts the app sends
+    the sign-up page isn't linked from the menus. THE TOLL-FREE NUMBER, (877) 447-1716 (bought 2026-12-16), is in terms.html and
+    driver-texts.html, shown and in the sms: links; if it ever changes, change it in both. assets/img/driver-texts-signup.png is the
+    sign-up picture the texting provider asks for (the page down through the Text JOIN band); tools/optin-shot.js takes it again. Keep the words the same as the texts the app sends
     (the sign-up and help texts) and true to what the app does.
 
 WHAT SOLIDWAVE IS (so the words stay right; the owner's briefs, 2026-10-20)
