@@ -45,17 +45,16 @@ brief: say what we do, with substance, before the software)
     website. Make sure that timer is animated and visible") After a SolidWave applicant sends everything, the thank-you shows a
     ring that runs down for 10 seconds with the seconds in the middle, then always opens drive.html (no words or buttons
     under it: "I dont need any of this shit down here just send them no matter what"). Other companies' applicants don't get it. It lives in the app's app/form.html like the rest of the page.
-  checkin.html (2026-12-06, the owner: "I want to text them a link where they can fill that out quickly during their shift"): each
-    driver's own morning check-in (solidwavelogistics.com/checkin?t=...): their truck, its mileage with a photo of the dashboard, their
-    routes and stops, and whether they need diesel, sent straight into SolidWave Tracker. Made from the app's app/checkin.html by the same
-    tools/sync-hiring.js; not linked from the site, kept out of search.
+  checkin.html (2026-12-06 to 2026-12-16): the drivers' morning check-in from a personal link. Removed on 2026-12-16 (the owner: "Remove
+    the link completely we are not using that. We are only going forward with text messages."): SolidWave's drivers check in by text
+    (driver-texts.html); tools/sync-hiring.js makes only hiring.html now.
   Both forms check every box and say what's wrong under it. There's no server behind the site, so sending one
   opens the visitor's own email with everything filled in, addressed to info@; if nothing opens, they can copy
   it. (Applications going straight into SolidWave Tracker is waiting on the owner.)
 
   privacy.html, terms.html and driver-texts.html (2026-12-16, for the drivers' text messages: the texting provider, Twilio, needs a
     privacy policy, the program's terms and proof of how drivers sign up before it approves the toll-free number): the privacy policy
-    (the website, its forms, the hiring and check-in pages, and the driver texts), the Driver Texts terms (signing up with JOIN, what we
+    (the website, its forms, the hiring page, and the driver texts), the Driver Texts terms (signing up with JOIN, what we
     send and how often, up to 10 a day, rates, safety, STOP and HELP), and the sign-up page (Text JOIN in a blue band with the program's
     words, how it works, the morning text, the words drivers can text). Linked in every page's bottom line (Privacy, Text message terms);
     the sign-up page isn't linked from the menus. THE TOLL-FREE NUMBER, (877) 447-1716 (bought 2026-12-16), is in terms.html and
