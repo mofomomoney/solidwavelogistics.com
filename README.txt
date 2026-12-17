@@ -53,6 +53,15 @@ brief: say what we do, with substance, before the software)
   opens the visitor's own email with everything filled in, addressed to info@; if nothing opens, they can copy
   it. (Applications going straight into SolidWave Tracker is waiting on the owner.)
 
+  privacy.html, terms.html and driver-texts.html (2026-12-16, for the drivers' text messages: the texting provider, Twilio, needs a
+    privacy policy, the program's terms and proof of how drivers sign up before it approves the toll-free number): the privacy policy
+    (the website, its forms, the hiring and check-in pages, and the driver texts), the Driver Texts terms (signing up with JOIN, what we
+    send and how often, up to 10 a day, rates, safety, STOP and HELP), and the sign-up page (Text JOIN in a blue band with the program's
+    words, how it works, the morning text, the words drivers can text). Linked in every page's bottom line (Privacy, Text message terms);
+    the sign-up page isn't linked from the menus. THE TOLL-FREE NUMBER is (8XX) XXX-XXXX in terms.html and driver-texts.html, shown and
+    in the sms: links, until it's bought: put the real one in before these go online. Keep the words the same as the texts the app sends
+    (the sign-up and help texts) and true to what the app does.
+
 WHAT SOLIDWAVE IS (so the words stay right; the owner's briefs, 2026-10-20)
   A last-mile delivery subcontractor: an outsourced fleet and driver operations partner for contracted routes: a business needs delivery
   routes covered, and SolidWave supplies and manages the vehicles and drivers to cover them. Not defined by any

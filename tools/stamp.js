@@ -8,7 +8,7 @@ const crypto = require("crypto");
 const root = path.join(__dirname, "..");
 const files = ["assets/css/site.css", "assets/js/site.js"];
 const code = f => crypto.createHash("sha1").update(fs.readFileSync(path.join(root, f))).digest("hex").slice(0, 8);
-for (const page of ["index.html", "tracker.html", "drive.html", "404.html"]) {
+for (const page of ["index.html", "tracker.html", "drive.html", "404.html", "privacy.html", "terms.html", "driver-texts.html"]) {
   const p = path.join(root, page);
   let h = fs.readFileSync(p, "utf8"), n = 0;
   for (const f of files) {
